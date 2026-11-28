@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>말 한마디 상영관</title>
+<style>
+  :root{--bg:#b9c7d6;--top:#22324a;--me:#2e7d4f;--ink:#1c2230;--sub:#5d6677;--cream:#f6f1e4;--navy:#14284b;
+        --accent:#e4572e;--line:#d9d3c2;--gold:#ffd166}
+  *{box-sizing:border-box}
+  html{font-size:clamp(15px,1.55vw,30px)}
+  html,body{margin:0;height:100%;background:var(--cream);color:var(--ink);overflow:hidden;
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+  .screen{display:none;height:100vh;height:100dvh}
+  .screen.on{display:flex;flex-direction:column}
+  button{font:inherit;cursor:pointer;border:0}
+
+  /* 메뉴 */
+  #s-menu{align-items:center;justify-content:center;padding:2rem;overflow:auto}
+  .title{text-align:center;color:var(--navy)}
+  .title h1{font-size:2.6rem;margin:.2rem 0}
+  .title p{font-size:1.1rem;color:var(--sub);margin:.2rem 0 1.4rem}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;width:min(100%,56rem)}
+  .ep{background:#fff;border:3px solid var(--line);border-radius:1rem;padding:1.1rem 1.3rem;text-align:left;color:var(--ink);position:relative}
+  .ep:hover{border-color:var(--me)}
+  .ep .n{font-size:.9rem;font-weight:800;color:var(--me)}
+  .ep b{display:block;font-size:1.4rem;color:var(--navy);margin:.2rem 0}
+  .ep span{font-size:.95rem;color:var(--sub)}
+  .ep .done{position:absolute;top:.8rem;right:1rem;font-weight:800;color:var(--me);font-size:.95rem}
+  .help{margin-top:1.2rem;font-size:.85rem;color:var(--sub);text-align:center}
+
+  /* 상영 */
+  .top{background:var(--top);color:#fff;padding:.6rem 1.4rem;display:flex;align-items:center;gap:1.4rem;flex:none}
+  .top .room{font-weight:800;font-size:1.25rem}
+  .top .time{font-size:.95rem;color:#b8c4d8}
+  .meter{display:flex;align-items:center;gap:.6rem;margin-left:auto;font-size:.95rem;color:#dbe3f2;width:34%}
+  .meter .track{flex:1;height:.7rem;background:#3d4f6b;border-radius:.4rem;overflow:hidden}
+  .meter i{display:block;height:100%;width:50%;background:var(--gold);transition:width .6s,background .6s}
+  .home{background:transparent;color:#b8c4d8;font-size:.85rem;padding:.3rem .6rem;border:1px solid #4a5d7a;border-radius:.4rem}
+  #stage{flex:1;background:var(--bg);overflow-y:auto;padding:1rem 0 2rem}
+  #log{width:min(100%,62rem);margin:0 auto;padding:0 1.4rem}
+  .m{display:flex;margin:.6rem 0;align-items:flex-end;gap:.6rem}
+  .m .av{width:2.6rem;height:2.6rem;border-radius:.8rem;background:#8fa2b8;color:#fff;font-weight:800;
+    display:flex;align-items:center;justify-content:center;flex:none;align-self:flex-start;font-size:1rem}
+  .m .who{font-size:.85rem;color:#33445c;margin-bottom:.2rem}
+  .m .b{background:#fff;padding:.6rem .95rem;border-radius:1rem;font-size:1.3rem;line-height:1.45;max-width:36rem;
+    word-break:keep-all;white-space:pre-line}
+  .m.me{justify-content:flex-end}
+  .m.me .b{background:var(--me);color:#fff}
+  .m.me .who{text-align:right}
+  .m.dm .b{border:3px dashed #fff}
+  .sys{text-align:center;font-size:1rem;color:#33445c;background:rgba(255,255,255,.5);border-radius:999px;
+    padding:.35rem 1rem;margin:.9rem auto;width:fit-content;max-width:90%;word-break:keep-all}
+  .narr{background:var(--top);color:#fff;border-radius:.9rem;padding:.8rem 1.1rem;margin:1rem 0;font-size:1.25rem;
+    line-height:1.55;word-break:keep-all;white-space:pre-line}
+  .narr.end{background:var(--navy);border:3px solid var(--gold)}
+  .photo{width:12rem;height:9rem;border-radius:.9rem;background:linear-gradient(135deg,#7f8ea3,#566579);color:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.95rem;gap:.2rem}
+  .photo span{font-size:3.4rem}
+
+  /* 투표 */
+  #vote{flex:none;background:#fff;border-top:4px solid var(--navy);padding:.9rem 1.4rem 1.1rem;display:none}
+  #vote.on{display:block}
+  #vote .q{text-align:center;font-weight:800;font-size:1.3rem;color:var(--navy);margin-bottom:.7rem}
+  #vote .q small{display:block;font-weight:400;font-size:.9rem;color:var(--sub);margin-top:.15rem}
+  .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;width:min(100%,62rem);margin:0 auto}
+  .opt{background:#f3f6fa;border:3px solid #d5dde7;border-radius:1rem;padding:.8rem 1rem;font-size:1.15rem;line-height:1.4;
+    color:var(--ink);text-align:left;word-break:keep-all;display:flex;gap:.7rem;align-items:flex-start}
+  .opt:hover{border-color:var(--me);background:#eaf5ee}
+  .opt .k{flex:none;width:2rem;height:2rem;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;
+    display:flex;align-items:center;justify-content:center;font-size:1.05rem}
+  .next{display:block;margin:0 auto;background:var(--navy);color:#fff;font-size:1.2rem;font-weight:800;padding:.8rem 2.2rem;border-radius:.8rem}
+
+  /* 상대의 화면 */
+  #s-pov{background:#11161f;color:#e8ecf3}
+  #pwrap{flex:1;overflow-y:auto;padding:2rem 0}
+  #plog{width:min(100%,52rem);margin:0 auto;padding:0 1.4rem}
+  .ptitle{font-size:.95rem;color:#8fa2b8;letter-spacing:.1rem}
+  .pname{font-size:2rem;font-weight:800;margin:.2rem 0 1.2rem}
+  .pl{opacity:0;transform:translateY(.4rem);transition:all .6s;margin:1rem 0;line-height:1.6;word-break:keep-all}
+  .pl.on{opacity:1;transform:none}
+  .pl .t{font-size:.9rem;color:#8fa2b8}
+  .pl .q{background:#1e2735;border-radius:.8rem;padding:.7rem 1rem;margin-top:.25rem;font-size:1.3rem}
+  .typing{background:#1e2735;border:1px solid #33435a;border-radius:.8rem;padding:.7rem 1rem;margin-top:.25rem;font-size:1.3rem;min-height:3rem}
+  .typing small{display:block;color:#8fa2b8;font-size:.8rem}
+  .gone{color:var(--accent);font-size:.9rem}
+  .final{font-size:1.8rem;font-weight:800;line-height:1.5;color:var(--gold);margin:2rem 0 .6rem}
+  .extra{color:#cfd8ea;font-size:1.25rem}
+  .pbtn{background:var(--me);color:#fff;font-size:1.2rem;font-weight:800;padding:.8rem 2rem;border-radius:.8rem;margin-top:1.6rem}
+
+  /* 활동지 시간 */
+  #s-write{align-items:center;justify-content:center;text-align:center;background:var(--navy);color:#fff;padding:2rem}
+  #s-write .lab{font-size:1.2rem;color:var(--gold);font-weight:800}
+  #s-write h2{font-size:2.4rem;margin:.4rem 0 1rem}
+  #wq{font-size:1.35rem;line-height:1.6;color:#dbe3f2;max-width:46rem;word-break:keep-all}
+  #clock{font-size:5rem;font-weight:800;margin:1.2rem 0;font-variant-numeric:tabular-nums}
+  .wbtns{display:flex;gap:1rem;justify-content:center}
+  .wbtns button{font-size:1.1rem;font-weight:800;padding:.7rem 1.6rem;border-radius:.8rem}
+  .w1{background:var(--gold);color:var(--navy)}
+  .w2{background:transparent;color:#fff;border:2px solid #fff !important}
+</style>
+</head>
+<body>
+
+<!-- 메뉴 -->
+<section class="screen on" id="s-menu">
+  <div class="title">
+    <h1>💬 말 한마디 상영관</h1>
+    <p>장면을 보다가 멈추면, <b>손을 들어</b> "나"의 다음 말을 정합니다.</p>
+  </div>
+  <div class="grid">
+    <button class="ep" data-ep="1"><span class="done" id="d1"></span><div class="n">1편 · 나는 지켜보는 사람</div><b>반 단톡방</b><span>밤 9시 40분, 사진 한 장이 올라왔다.</span></button>
+    <button class="ep" data-ep="2"><span class="done" id="d2"></span><div class="n">2편 · 나는 화가 난 사람</div><b>게임 채팅</b><span>승급전 마지막 판, 친구가 실수했다.</span></button>
+    <button class="ep" data-ep="3"><span class="done" id="d3"></span><div class="n">3편 · 나는 말을 던진 사람</div><b>교실 쉬는 시간</b><span>친구가 사물함 맨 위 칸에 손을 뻗는다.</span></button>
+    <button class="ep" data-ep="4"><span class="done" id="d4"></span><div class="n">4편 · 나는 말을 들은 사람</div><b>체육 시간</b><span>경기 종료 1분 전, 내가 공을 놓쳤다.</span></button>
+  </div>
+  <div class="help">선생님 안내 · 화면을 누르거나 <b>스페이스바</b>를 누르면 대화가 빨리 넘어갑니다. 투표 때는 선택지를 누르거나 <b>1·2·3</b> 키를 누르세요.</div>
+</section>
+
+<!-- 상영 -->
+<section class="screen" id="s-play">
+  <div class="top">
+    <div><div class="room" id="room"></div><div class="time" id="when"></div></div>
+    <div class="meter"><span id="mlabel"></span><div class="track"><i id="mbar"></i></div></div>
+    <button class="home" id="homeBtn">처음으로</button>
+  </div>
+  <div id="stage"><div id="log"></div></div>
+  <div id="vote"></div>
+</section>
+
+<!-- 상대의 화면 -->
+<section class="screen" id="s-pov">
+  <div id="pwrap"><div id="plog"></div></div>
+</section>
+
+<!-- 활동지 시간 -->
+<section class="screen" id="s-write">
+  <div class="lab" id="wlab"></div>
+  <h2>✏️ 활동지를 써요</h2>
+  <div id="wq"></div>
+  <div id="clock">4:00</div>
+  <div class="wbtns">
+    <button class="w1" id="wstart">타이머 시작</button>
+    <button class="w2" id="wdone">다 썼어요 · 목록으로</button>
+  </div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');}
+
+/* ---------- 공통 엔진 ---------- */
+let RUN=0;                       // 처음으로 버튼을 누르면 진행 중인 편을 멈추기 위한 번호
+class Stop extends Error{}
+let skip=null;
+function sleep(ms){const r0=RUN;return new Promise((res,rej)=>{const t=setTimeout(()=>{skip=null;r0===RUN?res():rej(new Stop());},ms);
+  skip=()=>{clearTimeout(t);skip=null;r0===RUN?res():rej(new Stop());};});}
+$('stage').addEventListener('click',()=>{if(skip)skip();});
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&skip){e.preventDefault();skip();}
+  if(['Digit1','Digit2','Digit3','Numpad1','Numpad2','Numpad3'].includes(e.code)){
+    const b=document.querySelectorAll('#vote.on .opt')[+e.code.slice(-1)-1]; if(b) b.click();}
+});
+function bottom(){const s=$('stage');s.scrollTop=s.scrollHeight;}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+async function msg(who,text,o={}){
+  const d=document.createElement('div');
+  if(who==='나'){d.className='m me'+(o.dm?' dm':'');d.innerHTML='<div><div class="who">나</div><div class="b">'+esc(text)+'</div></div>';}
+  else{d.className='m'+(o.dm?' dm':'');
+    const body=o.photo?'<div class="photo"><span>'+o.photo+'</span>'+esc(text)+'</div>':'<div class="b">'+esc(text)+'</div>';
+    d.innerHTML='<div class="av">'+who[0]+'</div><div><div class="who">'+who+'</div>'+body+'</div>';}
+  $('log').appendChild(d);bottom();await sleep(o.wait||1700);
+}
+async function sys(t,w){const d=document.createElement('div');d.className='sys';d.textContent=t;$('log').appendChild(d);bottom();await sleep(w||1700);}
+async function narr(t,w,end){const d=document.createElement('div');d.className='narr'+(end?' end':'');d.textContent=t;$('log').appendChild(d);bottom();await sleep(w||2800);}
+function when(t){$('when').textContent=t;}
+let temp=3;
+function setTemp(v){temp=Math.max(0,Math.min(6,v));const i=$('mbar');i.style.width=(temp/6*100)+'%';
+  i.style.background=temp>=5?'#e4572e':temp>=3?'#ffd166':'#6fcf97';}
+function choose(q,opts){
+  const r0=RUN;
+  return new Promise((res,rej)=>{
+    const v=$('vote');v.className='on';
+    v.innerHTML='<div class="q">✋ '+q+'<small>손을 들어 투표하세요. 가장 많이 나온 것을 선생님이 누릅니다.</small></div><div class="opts"></div>';
+    opts.forEach((t,i)=>{const b=document.createElement('button');b.className='opt';
+      b.innerHTML='<span class="k">'+(i+1)+'</span><span>'+esc(t)+'</span>';
+      b.onclick=()=>{v.className='';v.innerHTML='';r0===RUN?res(i):rej(new Stop());};v.querySelector('.opts').appendChild(b);});
+    bottom();
+  });
+}
+function nextBtn(label){
+  const r0=RUN;
+  return new Promise((res,rej)=>{const v=$('vote');v.className='on';v.innerHTML='';
+    const b=document.createElement('button');b.className='next';b.textContent=label;
+    b.onclick=()=>{v.className='';v.innerHTML='';r0===RUN?res():rej(new Stop());};v.appendChild(b);});
+}
+function start(room,label,t){
+  RUN++;$('log').innerHTML='';$('vote').className='';$('vote').innerHTML='';
+  $('room').textContent=room;$('mlabel').textContent=label;when(t||'');setTemp(3);show('s-play');
+}
+$('homeBtn').onclick=()=>{RUN++;if(skip)skip();show('s-menu');};
+
+/* 상대의 화면 */
+const wait=ms=>{const r0=RUN;return new Promise((res,rej)=>setTimeout(()=>r0===RUN?res():rej(new Stop()),ms));};
+function povStart(name){$('plog').innerHTML='<div class="ptitle">같은 시간, 다른 화면</div><div class="pname">'+name+'</div>';show('s-pov');}
+function pline(time,html){const d=document.createElement('div');d.className='pl';
+  d.innerHTML=(time?'<div class="t">'+time+'</div>':'')+html;$('plog').appendChild(d);
+  requestAnimationFrame(()=>d.classList.add('on'));d.scrollIntoView({behavior:'smooth',block:'end'});return d;}
+async function typeDelete(time,text){
+  const d=pline(time,'<div class="typing"><small>입력 중…</small><span></span></div>');const s=d.querySelector('span');
+  for(const ch of text){s.textContent+=ch;await wait(110);}
+  await wait(1000);
+  while(s.textContent.length){s.textContent=s.textContent.slice(0,-1);await wait(55);}
+  d.querySelector('small').textContent='';s.innerHTML='<span class="gone">지움</span>';await wait(700);
+}
+const WRITE={
+  1:{box:'「1편을 보고 — 지켜보는 나」 칸',q:'올해 나도 "읽음 23명" 중 한 명이었던 적이 있었나?',talk:'"나만 이상해질까 봐"를 고른 사람?'},
+  2:{box:'「2편을 보고 — 화가 난 나」 칸',q:'올해 화가 나서 3초 만에 던진 말은?',talk:'"아직도"에 표시한 사람?'},
+  3:{box:'「3편을 보고 — 말을 던진 나」 칸',q:'"장난인데"라고 했던 말이 누군가에게는 백 번째였을까?',talk:'"해 봤다"에 하나라도 표시한 사람?'},
+  4:{box:'「4편을 보고 — 말을 들은 나」 칸',q:'올해 보거나 겪은 싸움은 어느 칸에서 멈출 수 있었을까?',talk:'★를 첫 칸(처음 나온 말)에 친 사람?'}
+};
+function povEnd(n){
+  const b=document.createElement('button');b.className='pbtn';b.textContent='✏️ 활동지 쓰는 시간으로';
+  b.onclick=()=>{$('d'+n).textContent='✔ 봤음';openWrite(n);};
+  $('plog').appendChild(b);b.scrollIntoView({behavior:'smooth',block:'end'});
+}
+
+/* 활동지 시간 */
+let tick=null,left=240;
+function openWrite(n){clearInterval(tick);left=240;$('clock').textContent='4:00';
+  const w=WRITE[n];
+  $('wlab').textContent=n+'편을 봤어요';
+  $('wq').innerHTML='활동지의 <b>'+w.box+'</b>을 씁니다.<br><span style="color:#ffd166">'+w.q+'</span>'
+    +'<div style="margin-top:1.2rem;font-size:1.05rem;color:#b8c4d8">다 쓰면 선생님 질문 ✋ '+w.talk+'</div>';$('wstart').textContent='타이머 시작';show('s-write');}
+$('wstart').onclick=()=>{
+  if(tick){clearInterval(tick);tick=null;$('wstart').textContent='다시 시작';return;}
+  $('wstart').textContent='멈춤';
+  tick=setInterval(()=>{left=Math.max(0,left-1);$('clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+    if(!left){clearInterval(tick);tick=null;$('wstart').textContent='시간 끝';}},1000);
+};
+$('wdone').onclick=()=>{clearInterval(tick);tick=null;show('s-menu');};
+
+/* ---------- 1편: 반 단톡방 ---------- */
+async function ep1(){
+  start('2학년 3반 단톡방 (24)','놀림 온도','밤 9:40');
+  let stopped=false,dmMinsu=false,dmJunho=false,laughed=false;
+  await msg('준호','체육 시간 민수',{photo:'🤪'});
+  await msg('준호','ㅋㅋㅋㅋ 표정 실화냐');
+  await msg('태윤','ㅋㅋㅋㅋㅋㅋ 미쳤다');
+  await msg('현우','이거 프사 해야 됨');
+  let c=await choose('나는 단톡방에 뭐라고 보낼까?',['ㅋㅋㅋㅋㅋ','(읽기만 한다)','근데 내일 수학 뭐 가져오랬지?']);
+  if(c===0){laughed=true;await msg('나','ㅋㅋㅋㅋㅋ');setTemp(temp+1);await msg('태윤','다들 웃네 ㅋㅋ');}
+  else if(c===1){await sys('읽음 23');}
+  else{await msg('나','근데 내일 수학 뭐 가져오랬지?');await msg('서진','프린트 3장');await msg('준호','그건 됐고 ㅋㅋ');}
+  when('밤 9:52');
+  await msg('현우','이제부터 민수 별명 오징어');
+  await msg('태윤','오징어 ㅋㅋㅋㅋ');
+  await msg('준호','이모티콘으로 만듦',{photo:'🦑'});
+  await msg('민수','아 지워라 ㅋㅋ');
+  await msg('준호','왜~ 웃기잖아');
+  c=await choose('나는 뭐라고 보낼까?',['오징어 인정 ㅋㅋ','(가만히 있는다)','민수가 지우라잖아. 그만해라']);
+  if(c===0){laughed=true;await msg('나','오징어 인정 ㅋㅋ');setTemp(temp+2);await msg('준호','옆 반 방에도 올림 ㅋㅋ');await msg('현우','ㅋㅋㅋㅋㅋ 퍼진다');}
+  else if(c===1){await sys('읽음 23');await msg('태윤','오징어 내일 보자 ㅋㅋ');}
+  else{stopped=true;await msg('나','민수가 지우라잖아. 그만해라');await msg('준호','뭐래, 장난인데');await msg('서진','나도 좀 심한 것 같음');setTemp(temp-2);await msg('태윤','…ㅇㅇ 그만하자');}
+  when('밤 11:10');
+  await narr('단톡방이 조용해졌다. 민수는 그 뒤로 아무 말이 없다.');
+  c=await choose('자기 전, 나는…',['민수에게 개인톡: "괜찮냐?"','준호에게 개인톡: "사진 내려라"','그냥 잔다']);
+  if(c===0){dmMinsu=true;await sys('민수와의 1:1 대화');await msg('나','괜찮냐?',{dm:true});await msg('민수','ㅇㅇ 괜찮음',{dm:true,wait:2200});}
+  else if(c===1){dmJunho=true;await sys('준호와의 1:1 대화');await msg('나','사진 내려라',{dm:true});setTemp(temp-1);await msg('준호','아 알았다',{dm:true,wait:2000});}
+  else{await sys('휴대폰을 엎어 두고 잔다');}
+  when('다음 날 아침');
+  if(temp<=2) await narr('결말 · 멈춤\n준호가 사진을 지웠다. 교실은 평소와 같다. 민수가 자리에 앉는다.',3200,true);
+  else if(temp>=5) await narr('결말 · 번짐\n복도에서 다른 반 학생이 민수를 보고 외친다. "오징어다!"',3200,true);
+  else await narr('결말 · 그대로\n사진은 아직 단톡방에 있다. 몇 명이 민수를 "오징어"라고 부른다.',3200,true);
+  await nextBtn('민수의 화면 보기 →');
+  povStart('민수의 휴대폰');await wait(700);
+  pline('밤 9:40','<div class="q">준호: (내 사진) ㅋㅋㅋㅋ 표정 실화냐</div>');await wait(2000);
+  pline('밤 9:41','<div class="q">ㅋㅋㅋㅋㅋ가 계속 올라온다'+(laughed?'. <b>"나"도 그중 하나였다.</b>':'.')+'</div>');await wait(2300);
+  pline('밤 9:52','<div class="q">현우: 이제부터 민수 별명 오징어</div>');await wait(2000);
+  await typeDelete('밤 9:53','하지 마 진짜');
+  await typeDelete('밤 9:54','기분 나쁘다');
+  pline('밤 9:55','<div class="q"><b>보냄:</b> 아 지워라 ㅋㅋ</div>');await wait(2300);
+  const n=(stopped?1:0)+(dmJunho?1:0);
+  pline('밤 11:10','<div class="q">읽은 사람 23명.<br>그만하라고 한 사람 <b>'+n+'명</b>.'+(stopped?'<br>그 한 명이 말하자, 서진이도 말했다.':'')+'</div>');await wait(2800);
+  if(dmMinsu){pline('밤 11:12','<div class="q">개인톡 1개: "괜찮냐?"<br>민수는 한참 보다가 답한다. "ㅇㅇ 괜찮음"<br><span class="extra">괜찮지는 않았다. 그래도 물어봐 준 사람이 있었다.</span></div>');await wait(3200);}
+  pline('밤 11:50','<div class="q">민수가 프로필 사진을 내린다.</div>');await wait(2500);
+  pline('','<div class="final">민수는 "ㅋㅋ"를 붙였다.<br>정말 웃고 있었을까?</div>');await wait(1800);
+  pline('','<div class="extra">'+(n>0?'"나"의 한마디가 민수의 화면에 남았다.':'가만히 있었던 사람도 민수의 화면에는 "읽음"으로 남았다.')+'</div>');await wait(1200);
+  povEnd(1);
+}
+
+/* ---------- 2편: 게임 채팅 ---------- */
+async function ep2(){
+  start('승급전 3세트 · 팀 채팅','채팅 온도','밤 10:20');
+  let harsh=false,left=false,kind=false,sent='';
+  await narr('이기면 등급이 오른다. 그런데 지훈이 혼자 적진에 들어갔다가 쓰러진다. 그 틈에 우리 팀이 밀린다.',3200);
+  await msg('재현','지훈 뭐 하냐');
+  await msg('지훈','ㅈㅅ 실수');
+  let c=await choose('나는 채팅에 뭐라고 칠까?',['아 뭐 하냐 **','(아무것도 안 친다. 한숨만 쉰다)','괜찮아, 다음 거 잡자']);
+  if(c===0){harsh=true;sent='아 뭐 하냐 **';await msg('나',sent);setTemp(temp+1);await msg('지훈','미안');}
+  else if(c===1){await sys('…');}
+  else{await msg('나','괜찮아, 다음 거 잡자');setTemp(temp-1);await msg('지훈','ㅇㅇ 집중할게');}
+  when('밤 10:31');
+  await sys('패배 — 승급 실패',2000);
+  await msg('재현','아 지훈 때문에 졌네');
+  await msg('지훈','미안…');
+  c=await choose('나는 뭐라고 칠까?',['너 때문에 졌잖아. 게임 접어라','(말없이 방을 나간다)','아깝다. 내일 한 판 더 하자']);
+  if(c===0){harsh=true;sent='너 때문에 졌잖아. 게임 접어라';await msg('나',sent);setTemp(temp+2);
+    await msg('지훈','미안하다고 했잖아');await msg('재현','못하면 랭크를 오지 말든가');await sys('지훈 님이 나갔습니다.',2000);}
+  else if(c===1){left=true;await sys('내가 방을 나갔습니다.');await narr('지훈은 채팅창에 혼자 남았다.');}
+  else{kind=true;sent='아깝다. 내일 한 판 더 하자';await msg('나',sent);setTemp(temp-2);await msg('지훈','ㅇㅇ 연습해 올게');}
+  when('다음 날 아침 · 교실');$('room').textContent='교실';
+  await narr(temp<=2?'지훈이 자리에 앉아 있다.':'지훈이 내 쪽을 보지 않는다.');
+  c=await choose('교실에서 나는…',['먼저 가서: "어제 말이 심했다. 미안"','아무 일 없던 것처럼: "오늘 겜 할 거냐?"','모른 척한다']);
+  let end;
+  if(c===0){await msg('나','어제 말이 심했다. 미안');end='ok';}
+  else if(c===1){await msg('나','오늘 겜 할 거냐?');end=temp<=2?'ok':'awk';}
+  else{end=temp<=2?'ok':temp>=5?'cut':'awk';}
+  if(end==='ok'){if(c===2)await msg('지훈','야, 오늘 한 판 할래?');else await msg('지훈','나도 연습 좀 할게. 오늘 한 판 하자.');
+    await narr('결말 · 풀림\n오늘 밤에도 같은 팀이다.',3000,true);}
+  else if(end==='awk'){if(c===1)await msg('지훈','ㅇㅇ');await narr('결말 · 어색함\n그날 밤, 지훈은 접속하지 않았다.',3000,true);}
+  else await narr('결말 · 끊김\n지훈이 친구 목록에서 사라졌다.',3000,true);
+  await nextBtn('지훈의 화면 보기 →');
+  povStart('지훈의 화면');await wait(700);
+  pline('어제 저녁 8:00','<div class="q">"나"에게서 온 메시지: "오늘 승급전 같이 할래?"<br>지훈은 혼자 한 시간 동안 연습한다.</div>');await wait(3000);
+  pline('밤 10:20','<div class="q">실수한 뒤 지훈이 친 말<br>"ㅈㅅ" · "미안" · "미안…"</div>');await wait(2800);
+  if(left&&!harsh) pline('밤 10:31','<div class="q">화면에 남은 한 줄: <b>○○ 님이 나갔습니다.</b></div>');
+  else if(left) pline('밤 10:31','<div class="q">화면에 남은 말: <b>"'+sent+'"</b><br>그리고 <b>○○ 님이 나갔습니다.</b></div>');
+  else if(sent) pline('밤 10:31','<div class="q">"나"가 보낸 말이 화면에 그대로 떠 있다.<br><b>"'+sent+'"</b></div>');
+  else pline('밤 10:31','<div class="q">"나"는 아무 말도 하지 않았다. 재현의 말만 화면에 남아 있다.</div>');
+  await wait(3000);
+  if(kind&&!harsh){pline('밤 10:40','<div class="q">지훈이 연습 모드를 다시 켠다.</div>');await wait(2500);
+    pline('','<div class="final">"나"는 그 말을 3초 만에 쳤다.<br>지훈이는 그 말 덕분에 다시 접속했다.</div>');}
+  else{pline('새벽 1:05','<div class="q">지훈은 아직 그 채팅창을 보고 있다.</div>');await wait(2500);
+    if(harsh) pline('','<div class="final">"나"는 그 말을 3초 만에 쳤다.<br>지훈이는 그 말을 밤새 읽었다.</div>');
+    else pline('','<div class="final">"나"는 아무 말도 하지 않았다.<br>지훈이는 그 침묵을 밤새 읽었다.</div>');}
+  await wait(1800);
+  let tail;
+  if(harsh) tail='3초만 늦게 쳤다면 어땠을까?';
+  else if(left) tail='지훈이는 "나"가 왜 나갔는지 아직 모른다.';
+  else if(kind) tail='화가 났지만 말을 골랐다. 그 3초가 결과를 바꿨다.';
+  else tail='욕은 하지 않았다. 하지만 지훈이 편에서 말해 준 사람도 없었다.';
+  if(end==='ok'&&c===0&&(harsh||left)) tail+=' 그래도 다음 날의 한마디가 결말을 바꿨다.';
+  pline('','<div class="extra">'+tail+'</div>');await wait(1200);
+  povEnd(2);
+}
+
+/* ---------- 3편: 교실 쉬는 시간 ---------- */
+async function ep3(){
+  start('교실 · 쉬는 시간','말 온도','2교시 끝');
+  let threw=0;
+  await narr('성민이가 사물함 맨 위 칸의 체육복을 꺼내려고 까치발을 든다.');
+  await msg('태윤','ㅋㅋ 꼬마 또 낑낑댄다');
+  let c=await choose('"나"는 뭐라고 할까?',['"야 꼬맹아, 의자 갖다줄까? ㅋㅋ"','(그냥 같이 웃는다)','"비켜 봐, 내가 꺼내 줄게"']);
+  if(c===0){threw++;await msg('나','야 꼬맹아, 의자 갖다줄까? ㅋㅋ');setTemp(temp+1);await narr('주변 애들이 웃음을 터뜨린다.',2000);}
+  else if(c===1){threw++;await sys('ㅋㅋㅋ');}
+  else{await msg('나','비켜 봐, 내가 꺼내 줄게');setTemp(temp-1);}
+  await msg('성민','…아 하지 마');
+  await msg('태윤','왜 정색함? 장난인데');
+  c=await choose('"나"는 뭐라고 할까?',['"ㅋㅋ 꼬마가 화났다"','"야, 장난인데 왜 그래"','"그만하자, 쟤 싫대"']);
+  if(c===0){threw++;await msg('나','ㅋㅋ 꼬마가 화났다');setTemp(temp+2);await narr('쾅! 성민이가 사물함 문을 세게 닫는다.',2200);}
+  else if(c===1){threw++;await msg('나','야, 장난인데 왜 그래');setTemp(temp+1);}
+  else{await msg('나','그만하자, 쟤 싫대');setTemp(temp-2);await msg('태윤','…알았어');}
+  await narr(temp>=3?'성민이가 "나"의 앞으로 와서 노려본다.':'성민이가 "나"를 한 번 쳐다본다.');
+  c=await choose('"나"는…',['"뭐, 어쩌라고"','"…미안. 내가 심했다"','모른 척 자리로 돌아간다']);
+  let end;
+  if(c===0){await msg('나','뭐, 어쩌라고');setTemp(temp+2);
+    if(temp>=4){await narr('성민이가 "나"의 어깨를 민다.',2200);end='fight';}else end='awk';}
+  else if(c===1){await msg('나','…미안. 내가 심했다');setTemp(temp-3);end='stop';}
+  else end=temp<=2?'stop':'awk';
+  when('3교시 직전');
+  if(end==='fight') await narr('결말 · 싸움\n서로 밀치다 책상이 넘어간다. 3교시 선생님이 들어오신다. 둘 다 교무실로.',3400,true);
+  else if(end==='awk') await narr('결말 · 어색함\n싸움은 없었다. 그날 성민이는 "나"와 한 번도 눈을 마주치지 않았다.',3400,true);
+  else{await msg('성민','…됐어');await narr('결말 · 멈춤\n성민이가 자리에 앉는다. 4교시에 성민이가 지우개를 빌려 간다.',3400,true);}
+  await nextBtn('성민의 하루 보기 →');
+  povStart('성민의 하루');await wait(700);
+  pline('1학년 3월','<div class="q">처음 "꼬마"라는 말을 들었다. 같이 웃었다.</div>');await wait(2500);
+  pline('1학년 2학기','<div class="q">웃는 게 점점 어려워졌다.</div>');await wait(2300);
+  pline('오늘 아침','<div class="q">"꼬마" 3번. 점심시간 2번. 그리고 쉬는 시간.</div>');await wait(2600);
+  await typeDelete('쉬는 시간','하지 마. 진짜 싫어.');
+  pline('','<div class="q"><b>입 밖으로 나온 말:</b> …아 하지 마</div>');await wait(2300);
+  pline('오늘 밤','<div class="q">집에서 혼자 벽에 대고 키를 잰다.<br>"하지 마"라고 말하기까지 2년이 걸렸다.</div>');await wait(3000);
+  if(threw>0) pline('','<div class="final">"나"에게는 오늘 한 번이었다.<br>성민이에게는 백 번째였다.</div>');
+  else pline('','<div class="final">이번에 "나"는 던지지 않았다.<br>그래도 성민이에게 오늘은 백 번째였다.</div>');
+  await wait(1800);
+  if(end==='fight') pline('','<div class="extra">교무실에서 선생님이 물었다. "왜 밀었어?" 성민이는 대답하지 못했다. 백 번을 어떻게 설명해야 할지 몰라서.</div>');
+  else if(end==='stop') pline('','<div class="extra">오늘 처음으로, 누군가 거기서 멈췄다.</div>');
+  else pline('','<div class="extra">싸움은 없었다. 하지만 백한 번째 "꼬마"는 내일 또 올 것이다.</div>');
+  await wait(1200);
+  povEnd(3);
+}
+
+/* ---------- 4편: 체육 시간 ---------- */
+async function ep4(){
+  start('운동장 · 반 대항 축구 결승','말 온도','5교시 체육');
+  let replied=false,told=false,kind=false;
+  await narr('1 : 1, 경기 종료 1분 전. 상대 공격수가 들어온다.\n"나"가 막으려다 공을 놓친다. 골.',3400);
+  await sys('삐— 경기 끝. 1 : 2',2000);
+  await msg('준우','아 너 때문에 졌잖아!');
+  await narr('주변 애들이 웅성거린다.',1800);
+  let c=await choose('"나"는 뭐라고 할까?',['"너는 뭐 했는데? 슛 하나도 못 넣었으면서"','(아무 말 없이 고개를 숙인다)','"미안. 내가 놓쳤다"']);
+  if(c===0){replied=true;await msg('나','너는 뭐 했는데? 슛 하나도 못 넣었으면서');setTemp(temp+2);await msg('준우','뭐? 다시 말해 봐.');}
+  else if(c===1){await sys('…');await msg('준우','진짜 짜증 나네.');}
+  else{kind=true;await msg('나','미안. 내가 놓쳤다.');setTemp(temp-1);await msg('준우','…아 됐어.');}
+  when('교실로 올라가는 계단');
+  await narr('준우가 다른 애들한테 하는 말이 들린다. "쟤만 아니었으면 이겼지."');
+  if(temp>=4) await narr('준우가 지나가며 "나"의 어깨를 툭 친다.',2400);
+  c=await choose('"나"는…',['쫓아가서: "야, 너 일부러 쳤냐?"','못 들은 척 넘긴다','"준우야, 아까 그 말 좀 기분 나빴다"']);
+  if(c===0){replied=true;await msg('나','야, 너 일부러 쳤냐?');setTemp(temp+2);await msg('준우','어쩌라고.');}
+  else if(c===1){await sys('…');}
+  else{told=true;await msg('나','준우야, 아까 그 말 좀 기분 나빴다.');setTemp(temp-2);await narr('준우가 잠깐 멈춘다.',2000);await msg('준우','…');}
+  when('6교시 전 · 교실');$('room').textContent='교실';
+  await narr('준우가 "나"의 책상 옆을 지나간다.');
+  c=await choose('"나"는…',['준우의 발 앞으로 의자를 쭉 뺀다','그냥 둔다','먼저 말한다: "아까 진짜 아까웠다, 그치"']);
+  let end;
+  if(c===0){replied=true;setTemp(temp+2);end='fight';}
+  else if(c===1){end=temp<=2?'ok':'awk';}
+  else{kind=true;await msg('나','아까 진짜 아까웠다, 그치');setTemp(temp-2);end=temp<=4?'ok':'awk';}
+  if(end==='fight') await narr('결말 · 싸움\n준우가 의자에 걸려 넘어지고, 일어나자마자 멱살을 잡는다. 반 애들이 둘을 떼어 놓는다. 다음 주 반 대항전, 둘 다 출전 정지.',3800,true);
+  else if(end==='awk') await narr('결말 · 어색함\n싸움은 없었다. 그 뒤로 축구할 때 준우는 "나"에게 패스하지 않는다.',3400,true);
+  else{await msg('준우','…아까는 내가 미안.');await narr('결말 · 풀림\n다음 주, 다시 같은 팀으로 뛴다.',3200,true);}
+  await nextBtn('준우의 화면 보기 →');
+  povStart('준우의 화면');await wait(700);
+  pline('어제','<div class="q">준우는 담임 선생님께 말했다. "이번엔 꼭 이길게요."</div>');await wait(2600);
+  pline('후반전','<div class="q">준우의 슛 네 번. 네 번 다 빗나갔다.</div>');await wait(2400);
+  pline('골을 먹은 순간','<div class="q">준우의 머릿속: "내가 한 골만 넣었어도…"</div>');await wait(2600);
+  pline('','<div class="q">그런데 입에서 나온 말은 달랐다. <b>"너 때문에 졌잖아!"</b></div>');await wait(2800);
+  pline('','<div class="final">그 말은 "나"를 향해 날아왔다.<br>하지만 사실은 준우가 자기 자신에게 하고 싶던 말이었다.</div>');await wait(2000);
+  let tail;
+  if(replied) tail='"나"는 그 말을 받아쳤다. 계단이 한 칸 더 올라갔다.';
+  else if(told) tail='"기분 나빴다"는 한마디에, 준우는 처음으로 자기가 무슨 말을 했는지 알았다.';
+  else if(kind) tail='"나"는 받아치지 않고 먼저 말을 걸었다. 계단은 거기서 멈췄다.';
+  else tail='"나"는 아무 말도 하지 않았다. 준우는 자기 말이 어땠는지 끝내 몰랐다.';
+  pline('','<div class="extra">'+tail+'</div>');await wait(1200);
+  povEnd(4);
+}
+
+const EPS={1:ep1,2:ep2,3:ep3,4:ep4};
+document.querySelectorAll('.ep').forEach(b=>b.onclick=()=>{
+  EPS[b.dataset.ep]().catch(e=>{if(!(e instanceof Stop)) throw e;});
+});
+</script>
+</body>
+</html>
